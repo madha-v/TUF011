@@ -1,0 +1,181 @@
+.notes-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--cream-dark);
+  background: var(--paper);
+  gap: 0.6rem;
+}
+
+.notes-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.notes-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.notes-type {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.notes-context {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--ink);
+}
+
+.notes-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.saved-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  color: var(--forest);
+  letter-spacing: 0.05em;
+  animation: fadeInOut 2s ease forwards;
+}
+
+@keyframes fadeInOut {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.clear-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--ink-muted);
+  border: 1px solid var(--cream-dark);
+  border-radius: 3px;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.05em;
+  background: white;
+}
+.clear-btn:hover {
+  background: var(--rust);
+  color: white;
+  border-color: var(--rust);
+}
+
+/* Paper with lines */
+.notes-paper {
+  position: relative;
+  background: white;
+  border: 1px solid var(--cream-dark);
+  border-radius: 4px;
+  overflow: hidden;
+  min-height: 120px;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.paper-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  padding-top: 24px;
+}
+
+.paper-line {
+  height: 28px;
+  border-bottom: 1px solid #e8e0d0;
+}
+
+.notes-textarea {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 120px;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 0.75rem 0.75rem 0.5rem;
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 0.95rem;
+  line-height: 28px;
+  color: var(--ink);
+  resize: none;
+}
+
+.notes-textarea::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.5;
+  font-style: italic;
+}
+
+.char-count {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--ink-muted);
+  opacity: 0.5;
+  text-align: right;
+}
+
+/* Month notes summary */
+.month-notes-list {
+  border-top: 1px dashed var(--cream-dark);
+  padding-top: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.month-notes-title {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mn-icon { font-size: 0.75rem; }
+
+.month-notes-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.mn-item {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.mn-key {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--rust);
+  white-space: nowrap;
+  min-width: 60px;
+}
+
+.mn-text {
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  font-style: italic;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

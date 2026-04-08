@@ -1,0 +1,92 @@
+.month-hero {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 2px 2px 0 0;
+  flex-shrink: 0;
+}
+
+.hero-canvas {
+  display: block;
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.5rem 2rem;
+  background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.1) 60%, transparent 100%);
+}
+
+.hero-mood {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent, #f0c050);
+  opacity: 0.85;
+  margin-bottom: 0.25rem;
+}
+
+.hero-month-name {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 900;
+  font-style: italic;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+  letter-spacing: -0.02em;
+}
+
+.hero-year {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.7);
+  margin-top: 0.15rem;
+  letter-spacing: 0.1em;
+}
+
+.hero-scene {
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-style: italic;
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.6);
+  margin-top: 0.3rem;
+}
+
+.binding-holes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  padding: 0 3rem;
+  pointer-events: none;
+}
+
+.hole {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1a1209;
+  box-shadow:
+    inset 0 2px 4px rgba(0,0,0,0.8),
+    0 1px 2px rgba(255,255,255,0.1);
+  margin-top: -9px;
+  border: 2px solid #2d1f0e;
+}
+
+@media (max-width: 600px) {
+  .hero-canvas { height: 160px; }
+  .hero-overlay { padding: 1rem 1.25rem; }
+  .binding-holes { padding: 0 1.5rem; }
+  .hole { width: 14px; height: 14px; margin-top: -7px; }
+  .hero-scene { display: none; }
+}

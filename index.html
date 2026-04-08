@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wall Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Root ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --cream: #f5f0e8;
+  --cream-dark: #ede5d0;
+  --paper: #faf7f2;
+  --ink: #1a1209;
+  --ink-light: #3d2e1a;
+  --ink-muted: #7a6a52;
+  --rust: #b84a2e;
+  --rust-light: #d4623f;
+  --forest: #2d5016;
+  --gold: #c8922a;
+  --shadow: rgba(26,18,9,0.15);
+  --shadow-deep: rgba(26,18,9,0.3);
+  --accent: #c8922a;
+}
+html { font-size: 16px; }
+body {
+  font-family: 'Crimson Pro', Georgia, serif;
+  background: #0f0a04;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, #1e1408 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, #0e180a 0%, transparent 60%);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2.5rem 1rem 4rem;
+}
+button { cursor: pointer; border: none; background: none; font-family: inherit; }
+textarea, input { font-family: 'Crimson Pro', Georgia, serif; }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--cream-dark); }
+::-webkit-scrollbar-thumb { background: var(--ink-muted); border-radius: 3px; }
+
+/* ── Shell ── */
+.calendar-shell {
+  width: 100%;
+  max-width: 840px;
+  filter: drop-shadow(0 24px 64px rgba(0,0,0,0.7));
+  position: relative;
+}
+
+/* ── Hanging Bar ── */
+.hanging-bar {
+  background: linear-gradient(to bottom, #2a1a08, #3d2510);
+  height: 24px;
+  border-radius: 6px 6px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  position: relative;
+}
+.spiral-wire {
+  width: 82%;
+  height: 12px;
+  border: 2px solid #705030;
+  border-radius: 20px;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0px, transparent 9px,
+    #705030 9px, #705030 11px
+  );
+  opacity: 0.65;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+}
+.hole {
+  position: absolute;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #0f0a04;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.9), 0 1px 2px rgba(255,255,255,0.08);
+  border: 1.5px solid #2a1a08;
+}
+
+/* ── Body ── */
+.calendar-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--paper);
+  border-radius: 0 0 4px 4px;
+  overflow: hidden;
+  min-height: 580px;
+}
+
+/* ── Hero Panel ── */
+.panel-hero {
+  border-right: 1px solid var(--cream-dark);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.hero-canvas-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+canvas.hero-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.5rem 1.75rem;
+  background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.08) 55%, transparent 100%);
+  pointer-events: none;
+}
+.hero-mood {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--accent);
+  opacity: 0.9;
+  margin-bottom: 0.2rem;
+}
+.hero-month-name {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  font-weight: 900;
+  font-style: italic;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+  letter-spacing: -0.02em;
+}
+.hero-year-txt {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.65);
+  margin-top: 0.2rem;
+  letter-spacing: 0.1em;
+}
+.hero-scene-txt {
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-style: italic;
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.55);
+  margin-top: 0.3rem;
+}
+/* Mini calendar below hero */
+.mini-section {
+  padding: 1rem 1.25rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--cream);
+}
+.mini-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+/* Holiday list */
+.holiday-list { display: flex; flex-direction: column; gap: 0.3rem; }
+.holiday-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 0.82rem;
+  color: var(--ink-light);
+}
+.holiday-dot-sm {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+}
+.holiday-date-sm {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--rust);
+  min-width: 30px;
+}
+
+/* ── Calendar Panel ── */
+.panel-calendar {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  max-height: 82vh;
+}
+
+/* Nav */
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem 0.5rem;
+  border-bottom: 1px solid var(--cream-dark);
+  background: var(--paper);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.nav-btn {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-muted);
+  border: 1px solid var(--cream-dark);
+  background: white;
+  transition: all 0.15s;
+  font-size: 1rem;
+  line-height: 1;
+}
+.nav-btn:hover { background: var(--ink); color: var(--cream); border-color: var(--ink); transform: scale(1.08); }
+.nav-center { display: flex; align-items: baseline; gap: 0.4rem; }
+.nav-month-txt { font-family: 'Playfair Display', Georgia, serif; font-size: 1.1rem; font-weight: 700; color: var(--ink); }
+.nav-year-txt { font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--ink-muted); letter-spacing: 0.05em; }
+.nav-right { display: flex; align-items: center; gap: 0.4rem; }
+.today-btn {
+  font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--rust); border: 1px solid var(--rust);
+  border-radius: 3px; padding: 0.22rem 0.55rem; transition: all 0.15s; background: transparent;
+}
+.today-btn:hover { background: var(--rust); color: white; }
+
+/* Day Headers */
+.day-headers { display: grid; grid-template-columns: repeat(7,1fr); padding: 0 1rem; margin-top: 0.5rem; }
+.day-hdr {
+  font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.1em;
+  text-transform: uppercase; text-align: center; color: var(--ink-muted); padding: 0.25rem 0;
+}
+.day-hdr.wkend { color: var(--rust); opacity: 0.7; }
+
+/* Grid */
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; padding: 0.25rem 1rem 0.75rem; }
+.cal-cell {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 5px; cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+  user-select: none; min-height: 36px;
+}
+.cal-cell.empty { cursor: default; pointer-events: none; }
+.cal-cell:not(.empty):hover { background: var(--cream-dark); transform: scale(1.1); z-index: 2; }
+.day-num {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(0.72rem, 1.6vw, 0.95rem);
+  font-weight: 400; color: var(--ink); line-height: 1;
+}
+.cal-cell.wkend .day-num { color: var(--rust); }
+.cal-cell.is-today { background: var(--cream-dark); }
+.cal-cell.is-today .day-num { font-weight: 700; }
+.today-pip {
+  position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px; border-radius: 50%; background: var(--rust);
+}
+.holiday-pip {
+  position: absolute; top: 3px; right: 3px;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--gold);
+}
+.cal-cell.is-start, .cal-cell.is-end {
+  background: var(--ink) !important; border-radius: 6px;
+  z-index: 3; transform: scale(1.12);
+  box-shadow: 0 4px 14px var(--shadow-deep);
+}
+.cal-cell.is-start .day-num, .cal-cell.is-end .day-num { color: var(--cream); font-weight: 700; }
+.cal-cell.in-range {
+  background: linear-gradient(135deg, var(--cream-dark), #e2d9c0);
+  border-radius: 2px;
+}
+.cal-cell.in-range .day-num { color: var(--ink-light); }
+.range-lbl {
+  position: absolute; bottom: 1px;
+  font-family: 'DM Mono', monospace; font-size: 0.4rem;
+  letter-spacing: 0.04em; color: var(--cream); opacity: 0.7; text-transform: uppercase;
+}
+.selecting-hint {
+  text-align: center; padding: 0.3rem 1rem;
+  font-family: 'DM Mono', monospace; font-size: 0.58rem;
+  color: var(--ink-muted); letter-spacing: 0.05em;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:0.45} 50%{opacity:1} }
+
+/* Selection Summary */
+.sel-bar {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.5rem 1.25rem;
+  border-top: 1px solid var(--cream-dark);
+  background: var(--cream);
+  min-height: 42px;
+}
+.sel-empty-hint {
+  display: flex; align-items: center; gap: 0.4rem;
+  font-family: 'DM Mono', monospace; font-size: 0.58rem;
+  color: var(--ink-muted); opacity: 0.65; letter-spacing: 0.04em;
+}
+.sel-point { display: flex; flex-direction: column; align-items: center; }
+.sel-lbl { font-family: 'DM Mono', monospace; font-size: 0.48rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-muted); }
+.sel-date-txt { font-family: 'Playfair Display', Georgia, serif; font-size: 0.82rem; font-weight: 700; color: var(--ink); }
+.sel-from .sel-date-txt { color: var(--rust); }
+.sel-to .sel-date-txt { color: var(--forest); }
+.sel-arrow-txt { color: var(--ink-muted); opacity: 0.45; font-size: 0.85rem; }
+.sel-dur {
+  margin-left: auto; background: var(--ink); color: var(--cream);
+  border-radius: 4px; padding: 0.18rem 0.45rem;
+  display: flex; flex-direction: column; align-items: center;
+}
+.sel-dur-num { font-family: 'Playfair Display', Georgia, serif; font-size: 1rem; font-weight: 900; line-height: 1; }
+.sel-dur-lbl { font-family: 'DM Mono', monospace; font-size: 0.42rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.65; }
+.sel-waiting { font-family:'DM Mono',monospace; font-size:0.55rem; color:var(--ink-muted); font-style:italic; animation:pulse 1.2s ease-in-out infinite; }
+
+/* Notes Toggle */
+.notes-toggle {
+  display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.48rem 1.25rem;
+  background: var(--cream-dark); border-top: 1px solid #d5ccb7; border-bottom: 1px solid #d5ccb7;
+  cursor: pointer;
+  font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-muted); transition: background 0.15s; width: 100%;
+}
+.notes-toggle:hover { background: #d5ccb7; color: var(--ink); }
+.nt-arrow { font-size: 0.65rem; opacity: 0.55; }
+.nt-badge {
+  margin-left: auto; background: var(--rust); color: white;
+  border-radius: 10px; padding: 0.08rem 0.42rem; font-size: 0.48rem; letter-spacing: 0.04em;
+}
+
+/* Notes Panel */
+.notes-panel {
+  display: flex; flex-direction: column; gap: 0.55rem;
+  padding: 0.9rem 1.25rem 1rem; background: var(--paper);
+  border-top: none;
+}
+.notes-hdr { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.notes-meta { display: flex; flex-direction: column; gap: 0.08rem; }
+.note-type-lbl { font-family:'DM Mono',monospace; font-size:0.55rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--ink-muted); }
+.note-ctx-lbl { font-family:'Playfair Display',Georgia,serif; font-size:1rem; font-weight:700; font-style:italic; color:var(--ink); }
+.notes-actions { display:flex; align-items:center; gap:0.4rem; flex-shrink:0; }
+.clear-sel-btn {
+  font-family:'DM Mono',monospace; font-size:0.58rem; color:var(--ink-muted);
+  border:1px solid var(--cream-dark); border-radius:3px; padding:0.22rem 0.48rem;
+  cursor:pointer; transition:all 0.15s; background:white; letter-spacing:0.04em;
+}
+.clear-sel-btn:hover { background:var(--rust); color:white; border-color:var(--rust); }
+.saved-flash { font-family:'DM Mono',monospace; font-size:0.55rem; color:var(--forest); letter-spacing:0.04em; opacity:0; transition:opacity 0.3s; }
+.saved-flash.show { opacity:1; }
+
+.notes-paper {
+  position:relative; background:white; border:1px solid var(--cream-dark);
+  border-radius:4px; overflow:hidden; min-height:118px;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+}
+.paper-lines { position:absolute; inset:0; pointer-events:none; padding-top:22px; }
+.paper-line { height:27px; border-bottom:1px solid #ede5d0; }
+.notes-ta {
+  position:relative; z-index:1; width:100%; min-height:118px;
+  border:none; outline:none; background:transparent;
+  padding:0.65rem 0.75rem 0.5rem; resize:none;
+  font-family:'Crimson Pro',Georgia,serif; font-size:0.92rem; line-height:27px;
+  color:var(--ink);
+}
+.notes-ta::placeholder { color:var(--ink-muted); opacity:0.45; font-style:italic; }
+.char-count { font-family:'DM Mono',monospace; font-size:0.52rem; color:var(--ink-muted); opacity:0.45; text-align:right; }
+
+/* Month notes list */
+.month-notes-list { border-top:1px dashed var(--cream-dark); padding-top:0.55rem; }
+.mn-list-title {
+  font-family:'DM Mono',monospace; font-size:0.57rem; letter-spacing:0.12em;
+  text-transform:uppercase; color:var(--ink-muted); margin-bottom:0.35rem; display:flex; align-items:center; gap:0.35rem;
+}
+.mn-items { display:flex; flex-direction:column; gap:0.28rem; }
+.mn-item { display:flex; gap:0.55rem; align-items:baseline; }
+.mn-key { font-family:'DM Mono',monospace; font-size:0.58rem; color:var(--rust); white-space:nowrap; min-width:58px; }
+.mn-text { font-family:'Crimson Pro',Georgia,serif; font-size:0.78rem; color:var(--ink-muted); font-style:italic; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Shadow bottom */
+.calendar-shadow { height:10px; background:linear-gradient(to bottom,rgba(0,0,0,0.07),transparent); border-radius:0 0 6px 6px; margin:0 6px; }
+
+/* ── Responsive ── */
+@media (max-width:680px) {
+  body { padding:1rem 0.4rem 3rem; }
+  .calendar-body { grid-template-columns:1fr; min-height:unset; }
+  .panel-hero { border-right:none; border-bottom:1px solid var(--cream-dark); }
+  .panel-calendar { max-height:unset; overflow-y:visible; }
+  canvas.hero-art { height:160px !important; }
+  .hero-scene-txt { display:none; }
+  .cal-cell { min-height:30px; }
+  .day-num { font-size:0.72rem; }
+}
+@media (max-width:380px) {
+  .day-hdr { font-size:0.5rem; }
+  .cal-cell { min-height:26px; }
+  .day-num { font-size:0.62rem; }
+  .range-lbl { display:none; }
+}
+</style>
+</head>
+<body>
+
+<div class="calendar-shell" id="app">
+  <!-- JS renders here -->
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════════════
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+const THEMES = [
+  { mood:'Stillness',  accent:'#7dd4f0', g:'linear-gradient(135deg,#1a3a4a,#2c6680,#4a8fa8)', p:['#e8f0f8','#b0cce0','#6a9bb5','#2c5f7a'] },
+  { mood:'Romance',    accent:'#f4a0c0', g:'linear-gradient(135deg,#5a1a30,#9e3560,#c86080)', p:['#fce8f0','#e8a0b8','#c06080','#7a2040'] },
+  { mood:'Renewal',    accent:'#80d880', g:'linear-gradient(135deg,#1a3a1a,#2d6e2d,#4a9e4a)', p:['#e8f5e8','#a8d8a8','#5a9e5a','#1a5c1a'] },
+  { mood:'Freshness',  accent:'#70d0c0', g:'linear-gradient(135deg,#1a2e2a,#2d6060,#4a9080)', p:['#e8f0e8','#b0d4c8','#6a9e90','#2c5a52'] },
+  { mood:'Bloom',      accent:'#f0c050', g:'linear-gradient(135deg,#3a2a08,#7a5010,#c08030)', p:['#fff8e8','#f8d888','#d8a840','#885a10'] },
+  { mood:'Golden',     accent:'#ffd040', g:'linear-gradient(135deg,#3a2800,#8a5800,#c88820)', p:['#fff8e0','#ffd870','#e8a020','#8a5a00'] },
+  { mood:'Vivid',      accent:'#60b8f0', g:'linear-gradient(135deg,#082040,#1050a0,#3080d0)', p:['#e0f0ff','#80c8f0','#3080c0','#084880'] },
+  { mood:'Radiant',    accent:'#f0a030', g:'linear-gradient(135deg,#3a1a00,#8a4800,#c87020)', p:['#fff0d8','#f8c060','#d88020','#784800'] },
+  { mood:'Harvest',    accent:'#e89060', g:'linear-gradient(135deg,#3a1808,#8a4018,#c07030)', p:['#f8f0e8','#e8a878','#b86030','#683010'] },
+  { mood:'Amber',      accent:'#e06820', g:'linear-gradient(135deg,#2a1000,#782200,#b84800)', p:['#f5ede0','#d88840','#a84800','#582000'] },
+  { mood:'Warmth',     accent:'#c08060', g:'linear-gradient(135deg,#200800,#582010,#8a4828)', p:['#ece4d8','#b8987a','#806040','#402818'] },
+  { mood:'Magic',      accent:'#9090e8', g:'linear-gradient(135deg,#0a0a28,#282870,#4848a0)', p:['#e8ecf8','#9090c8','#484898','#181848'] },
+];
+
+const SCENES = [
+  { icon:'❄️🌲', desc:'Snow-covered pines under a twilight sky', art:'winter' },
+  { icon:'🌸🦋', desc:'Cherry blossoms drifting over a still pond', art:'spring-early' },
+  { icon:'🌿🌼', desc:'Rolling meadows awakening with wildflowers', art:'spring' },
+  { icon:'🌧️🌿', desc:'Misty forest paths after morning rain', art:'rain' },
+  { icon:'🌾☀️', desc:'Golden fields stretching to the horizon', art:'summer-early' },
+  { icon:'🏖️🌊', desc:'Sunlit beaches and azure ocean waves', art:'summer' },
+  { icon:'🏔️🦅', desc:'Mountain peaks reflected in a crystal lake', art:'mountain' },
+  { icon:'🌻🐝', desc:'Sunflower fields at the peak of bloom', art:'sunflower' },
+  { icon:'🍂🍁', desc:'Maple trees ablaze in gold and crimson', art:'autumn-early' },
+  { icon:'🎃🌕', desc:'Harvest moon rising over pumpkin patches', art:'autumn' },
+  { icon:'🔥🍂', desc:'Cozy fireside with falling leaves outside', art:'cozy' },
+  { icon:'✨❄️', desc:'Silent snowfall under festive starlight', art:'winter-festive' },
+];
+
+const HOLIDAYS = {
+  '1-1':'New Year\'s Day','2-14':'Valentine\'s Day','3-17':'St. Patrick\'s Day',
+  '4-22':'Earth Day','5-12':'Mother\'s Day','6-19':'Juneteenth',
+  '7-4':'Independence Day','9-1':'Labor Day','10-31':'Halloween',
+  '11-27':'Thanksgiving','12-25':'Christmas','12-31':'New Year\'s Eve',
+};
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+const today = new Date();
+let state = {
+  month: today.getMonth(),
+  year: today.getFullYear(),
+  startDate: null,
+  endDate: null,
+  hoverDate: null,
+  selecting: false,
+  notesOpen: true,
+  notes: loadNotes(),
+};
+
+function loadNotes() {
+  try { return JSON.parse(localStorage.getItem('wc-notes') || '{}'); } catch { return {}; }
+}
+function saveNotes() {
+  try { localStorage.setItem('wc-notes', JSON.stringify(state.notes)); } catch {}
+}
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function sameDay(a, b) {
+  if (!a || !b) return false;
+  return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+}
+function between(d, s, e) {
+  if (!s || !e) return false;
+  const t=d.getTime(), mn=Math.min(s.getTime(),e.getTime()), mx=Math.max(s.getTime(),e.getTime());
+  return t>mn && t<mx;
+}
+function fmtShort(d) {
+  if (!d) return '';
+  return MONTHS[d.getMonth()].slice(0,3)+' '+d.getDate();
+}
+function fmtFull(d) {
+  if (!d) return '';
+  return MONTHS[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
+}
+function noteKey() {
+  const {startDate,endDate,month,year} = state;
+  if (startDate && endDate) {
+    const s=startDate, e=endDate;
+    return `r-${s.getFullYear()}-${s.getMonth()}-${s.getDate()}-${e.getFullYear()}-${e.getMonth()}-${e.getDate()}`;
+  }
+  if (startDate) return `d-${startDate.getFullYear()}-${startDate.getMonth()}-${startDate.getDate()}`;
+  return `m-${year}-${month}`;
+}
+function getNote() { return state.notes[noteKey()] || ''; }
+function setNote(text) { state.notes[noteKey()] = text; saveNotes(); }
+function monthNotes() {
+  const {month,year} = state;
+  const dp=`d-${year}-${month}-`, rp=`r-${year}-${month}-`;
+  return Object.entries(state.notes)
+    .filter(([k,v]) => (k.startsWith(dp)||k.startsWith(rp)) && v.trim())
+    .map(([k,v]) => ({key:k, text:v}));
+}
+function parseKeyLabel(k) {
+  if (k.startsWith('d-')) {
+    const p=k.replace('d-','').split('-');
+    return fmtShort(new Date(+p[0],+p[1],+p[2]));
+  }
+  if (k.startsWith('r-')) {
+    const p=k.replace('r-','').split('-');
+    return fmtShort(new Date(+p[0],+p[1],+p[2]))+'–'+fmtShort(new Date(+p[3],+p[4],+p[5]));
+  }
+  return 'Monthly';
+}
+function monthHolidays() {
+  const {month} = state;
+  return Object.entries(HOLIDAYS)
+    .filter(([k]) => parseInt(k.split('-')[0])-1 === month)
+    .map(([k,v]) => ({ day: parseInt(k.split('-')[1]), name: v }));
+}
+function holidayOn(d) {
+  const k = `${d.getMonth()+1}-${d.getDate()}`;
+  return HOLIDAYS[k] || null;
+}
+
+// ═══════════════════════════════════════════════════════
+//  CANVAS ART
+// ═══════════════════════════════════════════════════════
+function seededRand(seed) {
+  let s = seed;
+  return () => { s=(s*1664525+1013904223)&0xffffffff; return (s>>>0)/0xffffffff; };
+}
+
+function drawHero(canvas, month, year) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const theme = THEMES[month];
+  const scene = SCENES[month];
+  const rnd = seededRand(month*137 + year*31);
+
+  // Background gradient
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  const p = theme.p;
+  bg.addColorStop(0, p[3]);
+  bg.addColorStop(0.4, p[2]);
+  bg.addColorStop(0.75, p[1]);
+  bg.addColorStop(1, p[0]);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const art = scene.art;
+
+  // Stars
+  if (['winter','winter-festive','mountain','autumn'].includes(art)) {
+    for (let i=0;i<90;i++) {
+      ctx.beginPath();
+      ctx.arc(rnd()*w, rnd()*h*0.65, rnd()*1.4+0.3, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(255,255,255,${rnd()*0.75+0.2})`;
+      ctx.fill();
+    }
+  }
+
+  // Horizon glow
+  const glow = ctx.createRadialGradient(w*0.5,h*0.58,0,w*0.5,h*0.58,w*0.65);
+  glow.addColorStop(0, theme.accent+'44');
+  glow.addColorStop(1,'transparent');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0,0,w,h);
+
+  // Terrain
+  if (['mountain','winter','autumn','autumn-early','cozy'].includes(art)) {
+    // Far mountains
+    ctx.beginPath();
+    const mpts=[[0,h],[w*0.1,h*0.3],[w*0.22,h*0.16],[w*0.38,h*0.28],[w*0.52,h*0.11],[w*0.66,h*0.22],[w*0.8,h*0.19],[w,h*0.3],[w,h]];
+    mpts.forEach(([x,y])=>x===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+    ctx.fillStyle = p[2]+'bb'; ctx.fill();
+    // Near mountains
+    ctx.beginPath();
+    const npts=[[0,h],[w*0.18,h*0.42],[w*0.32,h*0.52],[w*0.48,h*0.36],[w*0.62,h*0.49],[w*0.78,h*0.39],[w,h*0.5],[w,h]];
+    npts.forEach(([x,y])=>x===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+    ctx.fillStyle = p[3]+'ee'; ctx.fill();
+    // Snow
+    ctx.fillStyle='rgba(255,255,255,0.88)';
+    [[w*0.22,h*0.16,w*0.04],[w*0.52,h*0.11,w*0.035]].forEach(([cx,cy,r])=>{
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+    });
+  } else if (['summer','summer-early','sunflower','rain'].includes(art)) {
+    ctx.beginPath();
+    ctx.moveTo(0,h);
+    ctx.bezierCurveTo(w*0.2,h*0.48,w*0.42,h*0.6,w*0.6,h*0.5);
+    ctx.bezierCurveTo(w*0.78,h*0.4,w*0.9,h*0.55,w,h*0.5);
+    ctx.lineTo(w,h); ctx.closePath();
+    ctx.fillStyle = p[1]+'cc'; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0,h);
+    ctx.bezierCurveTo(w*0.18,h*0.65,w*0.35,h*0.72,w*0.52,h*0.66);
+    ctx.bezierCurveTo(w*0.7,h*0.6,w*0.85,h*0.7,w,h*0.66);
+    ctx.lineTo(w,h); ctx.closePath();
+    ctx.fillStyle = p[2]+'ee'; ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(0,h);
+    ctx.bezierCurveTo(w*0.25,h*0.46,w*0.5,h*0.56,w*0.75,h*0.46);
+    ctx.bezierCurveTo(w*0.9,h*0.38,w,h*0.5,w,h*0.5);
+    ctx.lineTo(w,h); ctx.closePath();
+    ctx.fillStyle = p[2]+'bb'; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0,h);
+    ctx.bezierCurveTo(w*0.2,h*0.65,w*0.45,h*0.72,w*0.65,h*0.65);
+    ctx.bezierCurveTo(w*0.82,h*0.6,w*0.92,h*0.68,w,h*0.66);
+    ctx.lineTo(w,h); ctx.closePath();
+    ctx.fillStyle = p[3]+'dd'; ctx.fill();
+  }
+
+  // Trees
+  if (['winter','winter-festive','autumn','autumn-early','cozy'].includes(art)) {
+    const tc = art.includes('autumn') ? ['#b84a2e','#c8922a','#6a3010'] : ['#1a3a10','#2d5016','#4a7a28'];
+    [0.06,0.13,0.87,0.94].forEach((pos,i) => {
+      const x=w*pos, base=h*0.9, ht=h*(0.26+(i%2)*0.1);
+      ctx.fillStyle='#3a2010';
+      ctx.fillRect(x-3.5, base-ht*0.28, 7, ht*0.32);
+      for(let j=0;j<3;j++){
+        ctx.beginPath();
+        const ly=base-ht*(0.2+j*0.28);
+        ctx.moveTo(x,ly-ht*0.24);
+        ctx.lineTo(x-(38-j*7),ly);
+        ctx.lineTo(x+(38-j*7),ly);
+        ctx.closePath();
+        ctx.fillStyle=tc[j%tc.length]+'cc'; ctx.fill();
+      }
+    });
+  }
+
+  // Sun
+  if (['summer','summer-early','sunflower','bloom','spring'].includes(art)) {
+    const sg=ctx.createRadialGradient(w*0.82,h*0.18,0,w*0.82,h*0.18,h*0.18);
+    sg.addColorStop(0,'rgba(255,240,80,1)');
+    sg.addColorStop(0.45,'rgba(255,200,40,0.7)');
+    sg.addColorStop(1,'transparent');
+    ctx.fillStyle=sg; ctx.fillRect(0,0,w,h);
+  }
+  // Moon
+  if (['winter','mountain','autumn','cozy'].includes(art)) {
+    const mg=ctx.createRadialGradient(w*0.76,h*0.17,0,w*0.76,h*0.17,h*0.1);
+    mg.addColorStop(0,'rgba(255,255,230,0.95)');
+    mg.addColorStop(0.55,'rgba(220,220,170,0.35)');
+    mg.addColorStop(1,'transparent');
+    ctx.fillStyle=mg; ctx.fillRect(0,0,w,h);
+  }
+  // Snow
+  if (['winter','winter-festive'].includes(art)) {
+    for(let i=0;i<65;i++){
+      ctx.beginPath();
+      ctx.arc(rnd()*w,rnd()*h,rnd()*1.8+0.4,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${rnd()*0.65+0.2})`; ctx.fill();
+    }
+  }
+  // Flowers
+  if (['spring','spring-early','rain'].includes(art)) {
+    const fc=['#ffaabb','#ffddaa','#ffffff','#ffccdd','#ff88aa'];
+    for(let i=0;i<25;i++){
+      ctx.beginPath();
+      ctx.arc(rnd()*w, h*0.62+rnd()*h*0.3, rnd()*4+2, 0, Math.PI*2);
+      ctx.fillStyle=fc[Math.floor(rnd()*fc.length)]; ctx.fill();
+    }
+  }
+
+  // Vignette
+  const vig=ctx.createRadialGradient(w/2,h/2,h*0.28,w/2,h/2,h*0.92);
+  vig.addColorStop(0,'transparent');
+  vig.addColorStop(1,'rgba(0,0,0,0.48)');
+  ctx.fillStyle=vig; ctx.fillRect(0,0,w,h);
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════
+function render() {
+  const {month,year,startDate,endDate,hoverDate,selecting,notesOpen} = state;
+  const theme = THEMES[month];
+  const scene = SCENES[month];
+  const daysInMonth = new Date(year,month+1,0).getDate();
+  const firstDay = new Date(year,month,1).getDay();
+  const effEnd = (selecting && hoverDate) ? hoverDate : endDate;
+  const mn = monthNotes();
+  const hols = monthHolidays();
+  const curNote = getNote();
+  const noteCtxLabel = () => {
+    if (startDate && endDate) return `${fmtShort(startDate)} → ${fmtShort(endDate)}`;
+    if (startDate) return fmtFull(startDate);
+    return `${MONTHS[month]} ${year}`;
+  };
+  const noteType = () => {
+    if (startDate && endDate) return 'Date Range';
+    if (startDate) return 'Day Note';
+    return 'Monthly Memo';
+  };
+
+  // Build day cells
+  let cells = '';
+  for(let i=0;i<firstDay;i++) cells += `<div class="cal-cell empty"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const date=new Date(year,month,d);
+    const isToday=sameDay(date,today);
+    const isStart=sameDay(date,startDate);
+    const isEnd=sameDay(date,effEnd) && (endDate||false);
+    const inRange=between(date,startDate,effEnd);
+    const isWkend=date.getDay()===0||date.getDay()===6;
+    const hol=holidayOn(date);
+    let cls='cal-cell';
+    if(isToday) cls+=' is-today';
+    if(isStart) cls+=' is-start';
+    if(isEnd) cls+=' is-end';
+    if(inRange) cls+=' in-range';
+    if(isWkend) cls+=' wkend';
+    if(selecting) cls+=' sel-mode';
+    cells += `<div class="${cls}" data-date="${year}-${month}-${d}" title="${hol||fmtFull(date)}">
+      <span class="day-num">${d}</span>
+      ${isToday?'<span class="today-pip"></span>':''}
+      ${hol?'<span class="holiday-pip" title="'+hol+'"></span>':''}
+      ${isStart?'<span class="range-lbl">Start</span>':''}
+      ${isEnd?'<span class="range-lbl">End</span>':''}
+    </div>`;
+  }
+
+  // Selection bar
+  let selBar = '';
+  if(!startDate) {
+    selBar=`<div class="sel-bar"><span class="sel-empty-hint">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1"/><path d="M6.5 3.5v4M6.5 9v.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+      Click any date to start selecting
+    </span></div>`;
+  } else if(startDate && !endDate) {
+    selBar=`<div class="sel-bar">
+      <div class="sel-point sel-from"><span class="sel-lbl">From</span><span class="sel-date-txt">${fmtShort(startDate)}</span></div>
+      <span class="sel-arrow-txt">→</span>
+      <span class="sel-waiting">pick end date…</span>
+    </div>`;
+  } else {
+    const days=Math.round(Math.abs(endDate-startDate)/(864e5))+1;
+    selBar=`<div class="sel-bar">
+      <div class="sel-point sel-from"><span class="sel-lbl">From</span><span class="sel-date-txt">${fmtShort(startDate)}</span></div>
+      <span class="sel-arrow-txt">→</span>
+      <div class="sel-point sel-to"><span class="sel-lbl">To</span><span class="sel-date-txt">${fmtShort(endDate)}</span></div>
+      <div class="sel-dur"><span class="sel-dur-num">${days}</span><span class="sel-dur-lbl">days</span></div>
+    </div>`;
+  }
+
+  // Notes panel
+  const linesBg = Array(8).fill('<div class="paper-line"></div>').join('');
+  const mnItems = mn.slice(0,5).map(({key,text})=>`
+    <div class="mn-item">
+      <span class="mn-key">${parseKeyLabel(key)}</span>
+      <span class="mn-text">${(text.slice(0,55)+(text.length>55?'…':''))}</span>
+    </div>`).join('');
+
+  const notesPanel = notesOpen ? `
+    <div class="notes-panel">
+      <div class="notes-hdr">
+        <div class="notes-meta">
+          <span class="note-type-lbl">${noteType()}</span>
+          <span class="note-ctx-lbl">${noteCtxLabel()}</span>
+        </div>
+        <div class="notes-actions">
+          <span class="saved-flash" id="savedFlash">✓ Saved</span>
+          ${startDate?`<button class="clear-sel-btn" id="clearSelBtn">✕ Clear</button>`:''}
+        </div>
+      </div>
+      <div class="notes-paper">
+        <div class="paper-lines">${linesBg}</div>
+        <textarea class="notes-ta" id="notesTA" maxlength="500" placeholder="Write a note for ${noteCtxLabel()}…">${curNote}</textarea>
+      </div>
+      <div class="char-count" id="charCount">${curNote.length} / 500</div>
+      ${mn.length>0?`<div class="month-notes-list">
+        <div class="mn-list-title">📋 Notes this month</div>
+        <div class="mn-items">${mnItems}</div>
+      </div>`:''}
+    </div>` : '';
+
+  // Holiday list
+  const holItems = hols.slice(0,5).map(h=>`
+    <div class="holiday-item">
+      <span class="holiday-dot-sm"></span>
+      <span class="holiday-date-sm">${h.day}</span>
+      <span>${h.name}</span>
+    </div>`).join('');
+
+  const html = `
+    <div class="hanging-bar">
+      <div class="spiral-wire"></div>
+      <div class="hole" style="left:15%"></div>
+      <div class="hole" style="left:50%;transform:translateX(-50%)"></div>
+      <div class="hole" style="right:15%"></div>
+    </div>
+
+    <div class="calendar-body">
+      <!-- HERO PANEL -->
+      <div class="panel-hero">
+        <div class="hero-canvas-wrap" style="flex:1;min-height:200px;position:relative">
+          <canvas class="hero-art" id="heroCanvas" width="700" height="480"></canvas>
+          <div class="hero-overlay">
+            <div class="hero-mood">${theme.mood}</div>
+            <div class="hero-month-name">${MONTHS[month]}</div>
+            <div class="hero-year-txt">${year}</div>
+            <div class="hero-scene-txt">${scene.icon} ${scene.desc}</div>
+          </div>
+        </div>
+        <div class="mini-section">
+          <div class="mini-label">Holidays & Observances</div>
+          <div class="holiday-list">${holItems||'<span style="font-size:0.78rem;color:var(--ink-muted);font-style:italic">No holidays this month</span>'}</div>
+        </div>
+      </div>
+
+      <!-- CALENDAR PANEL -->
+      <div class="panel-calendar">
+        <div class="cal-nav">
+          <button class="nav-btn" id="prevBtn">&#8249;</button>
+          <div class="nav-center">
+            <span class="nav-month-txt">${MONTHS[month]}</span>
+            <span class="nav-year-txt">${year}</span>
+          </div>
+          <div class="nav-right">
+            <button class="today-btn" id="todayBtn">Today</button>
+            <button class="nav-btn" id="nextBtn">&#8250;</button>
+          </div>
+        </div>
+
+        <div class="day-headers">
+          ${DAYS.map((d,i)=>`<div class="day-hdr${i===0||i===6?' wkend':''}">${d}</div>`).join('')}
+        </div>
+
+        <div class="cal-grid" id="calGrid">${cells}</div>
+
+        ${selecting?`<div class="selecting-hint">Click to set the end date of your range</div>`:''}
+
+        ${selBar}
+
+        <button class="notes-toggle" id="notesToggle">
+          <span class="nt-arrow">${notesOpen?'▾':'▸'}</span>
+          <span>Notes</span>
+          ${mn.length>0?`<span class="nt-badge">${mn.length}</span>`:''}
+        </button>
+
+        ${notesPanel}
+      </div>
+    </div>
+
+    <div class="calendar-shadow"></div>
+  `;
+
+  document.getElementById('app').innerHTML = html;
+  document.getElementById('app').style.setProperty('--accent', theme.accent);
+
+  // Draw canvas art
+  const canvas = document.getElementById('heroCanvas');
+  // Make canvas fill container
+  const wrap = canvas.parentElement;
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  drawHero(canvas, month, year);
+
+  // Bind events
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    if(state.month===0){state.month=11;state.year--;}else{state.month--;}
+    render();
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    if(state.month===11){state.month=0;state.year++;}else{state.month++;}
+    render();
+  });
+  document.getElementById('todayBtn').addEventListener('click', () => {
+    state.month=today.getMonth(); state.year=today.getFullYear();
+    state.startDate=null; state.endDate=null; state.selecting=false; state.hoverDate=null;
+    render();
+  });
+  document.getElementById('notesToggle').addEventListener('click', () => {
+    state.notesOpen = !state.notesOpen; render();
+  });
+
+  // Day clicks
+  document.getElementById('calGrid').addEventListener('click', e => {
+    const cell = e.target.closest('.cal-cell');
+    if(!cell||cell.classList.contains('empty')) return;
+    const [y,m,d] = cell.dataset.date.split('-').map(Number);
+    const date = new Date(y,m,d);
+    if(!state.selecting){
+      state.startDate=date; state.endDate=null; state.selecting=true;
+    } else {
+      if(date < state.startDate){state.endDate=state.startDate;state.startDate=date;}
+      else{state.endDate=date;}
+      state.selecting=false;
+    }
+    render();
+  });
+
+  // Hover for range preview
+  document.getElementById('calGrid').addEventListener('mouseover', e => {
+    const cell = e.target.closest('.cal-cell');
+    if(!cell||cell.classList.contains('empty')) return;
+    if(!state.selecting) return;
+    const [y,m,d] = cell.dataset.date.split('-').map(Number);
+    const date = new Date(y,m,d);
+    if(!sameDay(date,state.hoverDate)){
+      state.hoverDate=date; render();
+    }
+  });
+
+  // Notes textarea
+  const ta = document.getElementById('notesTA');
+  if(ta) {
+    ta.addEventListener('input', () => {
+      setNote(ta.value);
+      document.getElementById('charCount').textContent = `${ta.value.length} / 500`;
+      const sf=document.getElementById('savedFlash');
+      if(sf){sf.classList.add('show');setTimeout(()=>sf.classList.remove('show'),1800);}
+    });
+    // Keep cursor at end for UX
+    ta.addEventListener('focus', () => { const v=ta.value; ta.value=''; ta.value=v; });
+  }
+
+  const csb = document.getElementById('clearSelBtn');
+  if(csb) csb.addEventListener('click', () => {
+    state.startDate=null; state.endDate=null; state.selecting=false; state.hoverDate=null;
+    render();
+  });
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>

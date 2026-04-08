@@ -1,0 +1,41 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream: #f5f0e8;
+  --cream-dark: #ede5d0;
+  --paper: #faf7f2;
+  --ink: #1a1209;
+  --ink-light: #3d2e1a;
+  --ink-muted: #7a6a52;
+  --rust: #b84a2e;
+  --rust-light: #d4623f;
+  --forest: #2d5016;
+  --gold: #c8922a;
+  --gold-light: #e8b84a;
+  --shadow: rgba(26,18,9,0.15);
+  --shadow-deep: rgba(26,18,9,0.3);
+  --ring-hole: #8a7a65;
+}
+
+html { font-size: 16px; }
+
+body {
+  font-family: 'Crimson Pro', Georgia, serif;
+  background: #1a1209;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, #2d1f0e 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, #1f2d0e 0%, transparent 60%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+button { cursor: pointer; border: none; background: none; font-family: inherit; }
+textarea { font-family: 'Crimson Pro', Georgia, serif; resize: none; }
+input { font-family: 'Crimson Pro', Georgia, serif; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--cream-dark); }
+::-webkit-scrollbar-thumb { background: var(--ink-muted); border-radius: 3px; }
